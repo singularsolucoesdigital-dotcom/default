@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dashboard de Renovação de Contratos</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    :root {
+      --bg: #0f1117;
+      --surface: #1a1d27;
+      --surface2: #222636;
+      --border: #2e3347;
+      --accent: #6c63ff;
+      --accent2: #00d4aa;
+      --accent3: #ff6b6b;
+      --accent4: #ffa94d;
+      --text: #e8eaf0;
+      --muted: #8b90a4;
+      --green: #22c55e;
+    }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      min-height: 100vh;
+    }
+
+    /* HEADER */
+    header {
+      background: linear-gradient(135deg, #1a1d27 0%, #222636 100%);
+      border-bottom: 1px solid var(--border);
+      padding: 20px 32px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    header .logo {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    header .logo-icon {
+      width: 40px; height: 40px;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 20px;
+    }
+    header h1 { font-size: 18px; font-weight: 700; letter-spacing: -0.3px; }
+    header p { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .badge {
+      background: rgba(108,99,255,.15);
+      color: var(--accent);
+      border: 1px solid rgba(108,99,255,.3);
+      padding: 4px 12px;
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    /* LAYOUT */
+    main { padding: 28px 32px; max-width: 1400px; margin: 0 auto; }
+
+    /* FILTER BAR */
+    .filter-bar {
+      display: flex;
+      gap: 12px;
+      margin-bottom: 24px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .filter-bar label { font-size: 12px; color: var(--muted); }
+    select, input[type=text] {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      outline: none;
+      cursor: pointer;
+      transition: border-color .2s;
+    }
+    select:hover, input[type=text]:focus { border-color: var(--accent); }
+    .filter-group { display: flex; flex-direction: column; gap: 4px; }
+    .search-wrapper { position: relative; flex: 1; min-width: 220px; }
+    .search-wrapper input { width: 100%; padding-left: 36px; }
+    .search-icon { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); color: var(--muted); font-size: 14px; }
+
+    /* KPI CARDS */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px;
+      position: relative;
+      overflow: hidden;
+      transition: transform .2s, box-shadow .2s;
+    }
+    .kpi-card:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(0,0,0,.3); }
+    .kpi-card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 3px;
+      background: var(--card-accent, var(--accent));
+    }
+    .kpi-icon {
+      width: 40px; height: 40px;
+      border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 18px;
+      margin-bottom: 14px;
+      background: var(--card-icon-bg, rgba(108,99,255,.15));
+    }
+    .kpi-value { font-size: 26px; font-weight: 800; letter-spacing: -1px; margin-bottom: 4px; }
+    .kpi-label { font-size: 12px; color: var(--muted); }
+    .kpi-sub { font-size: 11px; color: var(--green); margin-top: 6px; font-weight: 600; }
+
+    /* CHARTS GRID */
+    .charts-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+    @media(max-width: 900px) { .charts-grid { grid-template-columns: 1fr 1fr; } }
+    @media(max-width: 600px) { .charts-grid { grid-template-columns: 1fr; } }
+
+    .chart-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px;
+    }
+    .chart-card h3 { font-size: 13px; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; margin-bottom: 16px; }
+    .chart-wrapper { position: relative; height: 200px; }
+
+    /* TABLE */
+    .table-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+    }
+    .table-header {
+      padding: 18px 20px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .table-header h3 { font-size: 14px; font-weight: 600; }
+    .table-count { font-size: 12px; color: var(--muted); }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th {
+      background: var(--surface2);
+      color: var(--muted);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: .5px;
+      padding: 12px 16px;
+      text-align: left;
+      font-weight: 600;
+      cursor: pointer;
+      user-select: none;
+      white-space: nowrap;
+    }
+    th:hover { color: var(--text); }
+    td { padding: 13px 16px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: rgba(255,255,255,.02); }
+    .company-name { font-weight: 600; color: var(--text); max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .person-name { color: var(--muted); font-size: 12px; margin-top: 2px; }
+
+    .badge-etapa {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 20px;
+      font-size: 11px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .etapa-follow { background: rgba(108,99,255,.15); color: #a09cff; border: 1px solid rgba(108,99,255,.3); }
+    .etapa-contato { background: rgba(0,212,170,.12); color: #00d4aa; border: 1px solid rgba(0,212,170,.3); }
+    .etapa-noshow { background: rgba(255,107,107,.12); color: #ff6b6b; border: 1px solid rgba(255,107,107,.3); }
+    .etapa-reuniao { background: rgba(255,169,77,.12); color: #ffa94d; border: 1px solid rgba(255,169,77,.3); }
+
+    .badge-origem {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 20px;
+      font-size: 11px;
+      font-weight: 600;
+    }
+    .origem-indicacao { background: rgba(34,197,94,.1); color: #22c55e; }
+    .origem-evento { background: rgba(251,191,36,.1); color: #fbbf24; }
+    .origem-sdr { background: rgba(99,102,241,.1); color: #818cf8; }
+    .origem-site { background: rgba(20,184,166,.1); color: #2dd4bf; }
+
+    .valor-cell { font-weight: 700; color: var(--accent2); }
+    .sem-valor { color: var(--border); font-style: italic; font-size: 11px; }
+
+    .date-cell { color: var(--muted); font-size: 12px; white-space: nowrap; }
+
+    /* STATUS indicator */
+    .status-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--green); margin-right: 6px; animation: pulse 2s infinite; }
+    @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.4} }
+
+    /* EMPTY STATE */
+    .empty { text-align: center; padding: 40px; color: var(--muted); }
+    .empty div { font-size: 32px; margin-bottom: 10px; }
+
+    /* TIMELINE SUMMARY */
+    .pipeline-bar {
+      display: flex;
+      gap: 0;
+      border-radius: 8px;
+      overflow: hidden;
+      height: 10px;
+      margin-bottom: 12px;
+    }
+    .pipeline-seg { height: 100%; transition: flex .4s; }
+
+    .legend-list { display: flex; flex-wrap: wrap; gap: 10px; }
+    .legend-item { display: flex; align-items: center; gap: 6px; font-size: 12px; }
+    .legend-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="logo-icon">📋</div>
+    <div>
+      <h1>Dashboard de Renovação de Contratos</h1>
+      <p>Singular Soluções Digitais · Funil de Vendas</p>
+    </div>
+  </div>
+  <div>
+    <span class="badge">22/05/2026</span>
+  </div>
+</header>
+
+<main>
+
+  <!-- FILTER BAR -->
+  <div class="filter-bar">
+    <div class="search-wrapper">
+      <span class="search-icon">🔍</span>
+      <input type="text" id="searchInput" placeholder="Buscar empresa ou pessoa…" oninput="applyFilters()" />
+    </div>
+    <div class="filter-group">
+      <label>Etapa</label>
+      <select id="etapaFilter" onchange="applyFilters()">
+        <option value="">Todas</option>
+        <option value="Follow-up">Follow-up</option>
+        <option value="Contato">Contato</option>
+        <option value="No-show">No-show</option>
+        <option value="Reunião Agendada">Reunião Agendada</option>
+      </select>
+    </div>
+    <div class="filter-group">
+      <label>Origem</label>
+      <select id="origemFilter" onchange="applyFilters()">
+        <option value="">Todas</option>
+        <option value="Indicação">Indicação</option>
+        <option value="Evento">Evento</option>
+        <option value="Prospecção SDR">Prospecção SDR</option>
+        <option value="Site">Site</option>
+      </select>
+    </div>
+    <div class="filter-group">
+      <label>Valor</label>
+      <select id="valorFilter" onchange="applyFilters()">
+        <option value="">Todos</option>
+        <option value="com">Com valor</option>
+        <option value="sem">Sem valor</option>
+      </select>
+    </div>
+  </div>
+
+  <!-- KPI CARDS -->
+  <div class="kpi-grid">
+    <div class="kpi-card" style="--card-accent:#6c63ff; --card-icon-bg:rgba(108,99,255,.15)">
+      <div class="kpi-icon">🤝</div>
+      <div class="kpi-value" id="kpiTotal">28</div>
+      <div class="kpi-label">Negócios Ativos</div>
+      <div class="kpi-sub">● Em andamento</div>
+    </div>
+    <div class="kpi-card" style="--card-accent:#00d4aa; --card-icon-bg:rgba(0,212,170,.15)">
+      <div class="kpi-icon">💰</div>
+      <div class="kpi-value" id="kpiValor">R$ 149K</div>
+      <div class="kpi-label">Valor Total em Pipeline</div>
+      <div class="kpi-sub" id="kpiValorSub">13 negócios qualificados</div>
+    </div>
+    <div class="kpi-card" style="--card-accent:#ffa94d; --card-icon-bg:rgba(255,169,77,.15)">
+      <div class="kpi-icon">📊</div>
+      <div class="kpi-value" id="kpiTicket">R$ 11,5K</div>
+      <div class="kpi-label">Ticket Médio</div>
+      <div class="kpi-sub">Negócios com valor</div>
+    </div>
+    <div class="kpi-card" style="--card-accent:#22c55e; --card-icon-bg:rgba(34,197,94,.15)">
+      <div class="kpi-icon">🎯</div>
+      <div class="kpi-value" id="kpiFollowup">16</div>
+      <div class="kpi-label">Aguardando Follow-up</div>
+      <div class="kpi-sub">Prioridade alta</div>
+    </div>
+  </div>
+
+  <!-- CHARTS -->
+  <div class="charts-grid">
+    <div class="chart-card">
+      <h3>Negócios por Etapa</h3>
+      <div class="chart-wrapper">
+        <canvas id="chartEtapa"></canvas>
+      </div>
+    </div>
+    <div class="chart-card">
+      <h3>Origem dos Clientes</h3>
+      <div class="chart-wrapper">
+        <canvas id="chartOrigem"></canvas>
+      </div>
+    </div>
+    <div class="chart-card">
+      <h3>Pipeline de Valor (R$)</h3>
+      <div class="chart-wrapper">
+        <canvas id="chartValor"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- TABLE -->
+  <div class="table-card">
+    <div class="table-header">
+      <h3>Negócios em Aberto</h3>
+      <span class="table-count" id="tableCount">28 registros</span>
+    </div>
+    <div style="overflow-x:auto">
+      <table id="dealsTable">
+        <thead>
+          <tr>
+            <th onclick="sortTable('empresa')">Empresa ↕</th>
+            <th onclick="sortTable('etapa')">Etapa ↕</th>
+            <th onclick="sortTable('origem')">Origem ↕</th>
+            <th onclick="sortTable('valor')">Valor ↕</th>
+            <th onclick="sortTable('inicio')">Início ↕</th>
+          </tr>
+        </thead>
+        <tbody id="tableBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+</main>
+
+<script>
+const DATA = [
+  { empresa: "Gih Hair Concept | Stúdio de beleza", pessoa: "Girleide", etapa: "Follow-up", origem: "Indicação", valor: null, inicio: "2026-05-16" },
+  { empresa: "Moda Feminina Giovanna Henriques", pessoa: "Giovanna Henriques", etapa: "Follow-up", origem: "Site", valor: 1000, inicio: "2026-05-12" },
+  { empresa: "Grupo de Professores de Inglês DD", pessoa: "Amanda", etapa: "Contato", origem: "Indicação", valor: null, inicio: "2026-05-07" },
+  { empresa: "CBL", pessoa: "Adolpho Barros", etapa: "Follow-up", origem: "Indicação", valor: 30000, inicio: "2026-04-08" },
+  { empresa: "Black Way", pessoa: "Vinicius Tanaka", etapa: "No-show", origem: "Indicação", valor: null, inicio: "2026-05-19" },
+  { empresa: "Pink Face Idiomas", pessoa: "Aline Raupp", etapa: "Follow-up", origem: "Indicação", valor: 1500, inicio: "2026-04-07" },
+  { empresa: "Vila Velha Corretora", pessoa: "—", etapa: "Follow-up", origem: "Prospecção SDR", valor: null, inicio: "2026-05-15" },
+  { empresa: "Carlos Gomes Corretora de Seguros", pessoa: "Carlos Gomes", etapa: "Reunião Agendada", origem: "Prospecção SDR", valor: null, inicio: "2026-05-21" },
+  { empresa: "Espaço Modaslyne", pessoa: "Aline", etapa: "Follow-up", origem: "Indicação", valor: 500, inicio: "2026-05-15" },
+  { empresa: "True Transporte", pessoa: "—", etapa: "Follow-up", origem: "—", valor: null, inicio: "2026-05-07" },
+  { empresa: "MT Contabilidade & Gestão", pessoa: "Thais e Tânia Maualaz", etapa: "Contato", origem: "Evento", valor: null, inicio: "2026-05-20" },
+  { empresa: "ÁGUIA CORRETORA DE SEGUROS E PLANO DE SAÚDE", pessoa: "Lucca", etapa: "No-show", origem: "Prospecção SDR", valor: null, inicio: "2026-04-24" },
+  { empresa: "Weise Enfermeira", pessoa: "Weise", etapa: "Follow-up", origem: "Indicação", valor: 1200, inicio: "2025-07-21" },
+  { empresa: "Auto Center", pessoa: "Zildo", etapa: "Contato", origem: "Indicação", valor: null, inicio: "2026-05-06" },
+  { empresa: "Salão Beleza Brasil", pessoa: "Sirlene", etapa: "Contato", origem: "Site", valor: null, inicio: "2026-05-19" },
+  { empresa: "Leo Cakes", pessoa: "Leonora Prata", etapa: "Reunião Agendada", origem: "Evento", valor: null, inicio: "2026-05-19" },
+  { empresa: "Álamo Seguros", pessoa: "João Paulo", etapa: "Follow-up", origem: "Prospecção SDR", valor: 4500, inicio: "2026-05-15" },
+  { empresa: "Sênior Life", pessoa: "Quécia Silva", etapa: "Contato", origem: "Indicação", valor: null, inicio: "2026-04-12" },
+  { empresa: "Laços de Carinho", pessoa: "Fabiane", etapa: "No-show", origem: "Evento", valor: null, inicio: "2026-04-28" },
+  { empresa: "PREVISAO EMPREENDIMENTOS E CORRETAGENS DE SEGUROS", pessoa: "Alcinea Vieira", etapa: "Follow-up", origem: "Prospecção SDR", valor: 18000, inicio: "2026-02-02" },
+  { empresa: "Podcast Mulheres em Alta Voz", pessoa: "Elizabeth Pereira", etapa: "Follow-up", origem: "Evento", valor: 297, inicio: "2026-05-12" },
+  { empresa: "Maryana Oliveira Finanças", pessoa: "Maryana Oliveira", etapa: "Follow-up", origem: "Evento", valor: 997, inicio: "2026-04-08" },
+  { empresa: "CPM ASSESSORIA EM SEGUROS E CONSORCIOS", pessoa: "Henrique", etapa: "Contato", origem: "Prospecção SDR", valor: null, inicio: "2026-04-24" },
+  { empresa: "Nutri Cris Guedes", pessoa: "Cristiane Guedes", etapa: "Follow-up", origem: "Evento", valor: 997, inicio: "2026-04-08" },
+  { empresa: "True Transporte", pessoa: "Raphael Ruade", etapa: "Follow-up", origem: "Evento", valor: 42000, inicio: "2026-04-07" },
+  { empresa: "Tissa Quiches", pessoa: "Tissa", etapa: "Contato", origem: "Evento", valor: null, inicio: "2026-04-08" },
+  { empresa: "Íntegra Comunicação", pessoa: "Izaíra", etapa: "Follow-up", origem: "Site", valor: 18000, inicio: "2026-01-14" },
+  { empresa: "Sorridents", pessoa: "Diego Leonel", etapa: "Follow-up", origem: "Site", valor: 30000, inicio: "2026-01-05" },
+];
+
+let filtered = [...DATA];
+let sortKey = null;
+let sortAsc = true;
+
+// ---- CHARTS ----
+const COLORS = {
+  'Follow-up': '#6c63ff',
+  'Contato': '#00d4aa',
+  'No-show': '#ff6b6b',
+  'Reunião Agendada': '#ffa94d',
+  'Indicação': '#22c55e',
+  'Evento': '#fbbf24',
+  'Prospecção SDR': '#818cf8',
+  'Site': '#2dd4bf',
+};
+
+function buildCharts() {
+  // Etapa
+  const etapaCount = {};
+  DATA.forEach(d => { etapaCount[d.etapa] = (etapaCount[d.etapa] || 0) + 1; });
+  new Chart(document.getElementById('chartEtapa'), {
+    type: 'doughnut',
+    data: {
+      labels: Object.keys(etapaCount),
+      datasets: [{ data: Object.values(etapaCount), backgroundColor: Object.keys(etapaCount).map(k => COLORS[k] || '#888'), borderWidth: 0, hoverOffset: 6 }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { position: 'bottom', labels: { color: '#8b90a4', font: { size: 11 }, boxWidth: 12, padding: 10 } } }
+    }
+  });
+
+  // Origem
+  const origemCount = {};
+  DATA.forEach(d => { const o = d.origem === '—' ? 'Não informado' : d.origem; origemCount[o] = (origemCount[o] || 0) + 1; });
+  new Chart(document.getElementById('chartOrigem'), {
+    type: 'doughnut',
+    data: {
+      labels: Object.keys(origemCount),
+      datasets: [{ data: Object.values(origemCount), backgroundColor: Object.keys(origemCount).map(k => COLORS[k] || '#555'), borderWidth: 0, hoverOffset: 6 }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { position: 'bottom', labels: { color: '#8b90a4', font: { size: 11 }, boxWidth: 12, padding: 10 } } }
+    }
+  });
+
+  // Valor por empresa (top 8 com valor)
+  const withValor = DATA.filter(d => d.valor).sort((a,b) => b.valor - a.valor).slice(0, 8);
+  new Chart(document.getElementById('chartValor'), {
+    type: 'bar',
+    data: {
+      labels: withValor.map(d => d.empresa.length > 20 ? d.empresa.slice(0,18)+'…' : d.empresa),
+      datasets: [{
+        label: 'Valor (R$)',
+        data: withValor.map(d => d.valor),
+        backgroundColor: withValor.map((_,i) => `hsla(${220 + i*15},70%,65%,0.8)`),
+        borderRadius: 6,
+        borderWidth: 0
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false, indexAxis: 'y',
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { grid: { color: 'rgba(255,255,255,.05)' }, ticks: { color: '#8b90a4', callback: v => 'R$'+v.toLocaleString('pt-BR') } },
+        y: { grid: { display: false }, ticks: { color: '#8b90a4', font: { size: 10 } } }
+      }
+    }
+  });
+}
+
+// ---- TABLE ----
+const etapaClass = { 'Follow-up':'etapa-follow','Contato':'etapa-contato','No-show':'etapa-noshow','Reunião Agendada':'etapa-reuniao' };
+const origemClass = { 'Indicação':'origem-indicacao','Evento':'origem-evento','Prospecção SDR':'origem-sdr','Site':'origem-site' };
+
+function formatDate(s) {
+  if (!s || s === '—') return '—';
+  const [y,m,d] = s.split('-');
+  return `${d}/${m}/${y}`;
+}
+function daysSince(s) {
+  const d = new Date(s);
+  const now = new Date('2026-05-22');
+  return Math.floor((now - d) / 86400000);
+}
+
+function renderTable() {
+  const tbody = document.getElementById('tableBody');
+  if (filtered.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="5"><div class="empty"><div>🔍</div>Nenhum negócio encontrado.</div></td></tr>';
+    document.getElementById('tableCount').textContent = '0 registros';
+    return;
+  }
+  document.getElementById('tableCount').textContent = `${filtered.length} registro${filtered.length !== 1 ? 's' : ''}`;
+  tbody.innerHTML = filtered.map(d => {
+    const dias = daysSince(d.inicio);
+    const diasColor = dias > 60 ? '#ff6b6b' : dias > 30 ? '#ffa94d' : '#22c55e';
+    return `
+    <tr>
+      <td>
+        <div class="company-name" title="${d.empresa}">${d.empresa}</div>
+        <div class="person-name">${d.pessoa}</div>
+      </td>
+      <td><span class="badge-etapa ${etapaClass[d.etapa] || ''}">${d.etapa}</span></td>
+      <td><span class="badge-origem ${origemClass[d.origem] || ''}">${d.origem}</span></td>
+      <td>${d.valor !== null ? `<span class="valor-cell">R$ ${d.valor.toLocaleString('pt-BR')}</span>` : '<span class="sem-valor">A definir</span>'}</td>
+      <td class="date-cell">${formatDate(d.inicio)}<br><span style="color:${diasColor};font-size:11px;font-weight:600">${dias}d atrás</span></td>
+    </tr>`;
+  }).join('');
+}
+
+function updateKPIs() {
+  const total = filtered.length;
+  const comValor = filtered.filter(d => d.valor !== null);
+  const totalValor = comValor.reduce((s,d) => s + d.valor, 0);
+  const ticket = comValor.length ? totalValor / comValor.length : 0;
+  const followup = filtered.filter(d => d.etapa === 'Follow-up').length;
+
+  document.getElementById('kpiTotal').textContent = total;
+  document.getElementById('kpiValor').textContent = 'R$ ' + (totalValor >= 1000 ? (totalValor/1000).toFixed(0)+'K' : totalValor.toLocaleString('pt-BR'));
+  document.getElementById('kpiValorSub').textContent = `${comValor.length} negócio${comValor.length !== 1 ? 's' : ''} qualificado${comValor.length !== 1 ? 's' : ''}`;
+  document.getElementById('kpiTicket').textContent = 'R$ ' + (ticket >= 1000 ? (ticket/1000).toFixed(1)+'K' : ticket.toFixed(0));
+  document.getElementById('kpiFollowup').textContent = followup;
+}
+
+function applyFilters() {
+  const search = document.getElementById('searchInput').value.toLowerCase();
+  const etapa = document.getElementById('etapaFilter').value;
+  const origem = document.getElementById('origemFilter').value;
+  const valor = document.getElementById('valorFilter').value;
+
+  filtered = DATA.filter(d => {
+    if (search && !d.empresa.toLowerCase().includes(search) && !d.pessoa.toLowerCase().includes(search)) return false;
+    if (etapa && d.etapa !== etapa) return false;
+    if (origem && d.origem !== origem) return false;
+    if (valor === 'com' && d.valor === null) return false;
+    if (valor === 'sem' && d.valor !== null) return false;
+    return true;
+  });
+
+  if (sortKey) applySortToFiltered();
+  renderTable();
+  updateKPIs();
+}
+
+function sortTable(key) {
+  if (sortKey === key) sortAsc = !sortAsc;
+  else { sortKey = key; sortAsc = true; }
+  applySortToFiltered();
+  renderTable();
+}
+
+function applySortToFiltered() {
+  const dir = sortAsc ? 1 : -1;
+  filtered.sort((a, b) => {
+    let va, vb;
+    if (sortKey === 'empresa') { va = a.empresa; vb = b.empresa; }
+    else if (sortKey === 'etapa') { va = a.etapa; vb = b.etapa; }
+    else if (sortKey === 'origem') { va = a.origem; vb = b.origem; }
+    else if (sortKey === 'valor') { va = a.valor ?? -1; vb = b.valor ?? -1; }
+    else if (sortKey === 'inicio') { va = a.inicio; vb = b.inicio; }
+    if (va < vb) return -dir;
+    if (va > vb) return dir;
+    return 0;
+  });
+}
+
+buildCharts();
+applyFilters();
+</script>
+</body>
+</html>
